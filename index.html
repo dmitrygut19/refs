@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Референсы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one sticky toolbar (board switcher, section filters), a masonry wall of finds, a full-screen inspector per find. */
+:root {
+  --bg: #141113; --surface: #1d191b; --surface-2: #272124; --line: #3a3135;
+  --fg: #efe8e2; --muted: #a3958d; --accent: #e8925a; --accent-ink: #1a0f0a;
+  --cool: #8fb8d6; --danger: #ff8a7a; --shade: rgba(8, 6, 7, .82);
+  --font-display: "Unbounded", "Manrope", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 10px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3eee9; --surface: #fbf8f5; --surface-2: #ebe3dc; --line: #d9cec5;
+    --fg: #241c1a; --muted: #6f625b; --accent: #b4521f; --accent-ink: #fff7f1;
+    --cool: #2f6f99; --danger: #b3261e; --shade: rgba(36, 28, 26, .72);
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body); padding: 0 16px 48px; min-height: 100vh; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1680px; margin: 0 auto; }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 18px 0 12px; display: grid; gap: 14px; border-bottom: 1px solid var(--line); }
+.top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.brand { display: grid; gap: 4px; min-width: 0; position: relative; }
+.eyebrow { font: 500 11px/1.3 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.eyebrow b { color: var(--accent); font-weight: 500; }
+.switch {
+  display: inline-flex; align-items: center; gap: 10px; border: 0; background: none; padding: 4px 0; text-align: left; max-width: 100%;
+}
+.switch h1 { margin: 0; font: 700 clamp(20px, 2.8vw, 30px)/1.15 var(--font-display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.switch svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.switch:hover svg { color: var(--fg); }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--danger); background: transparent; }
+.btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: transparent; display: grid; place-items: center; flex: none; }
+.icon-btn:hover { border-color: var(--muted); }
+.icon-btn svg { width: 18px; height: 18px; }
+.hint { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+
+/* Board menu */
+.menu {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: min(380px, calc(100vw - 32px));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.35); display: grid; gap: 2px;
+}
+.menu-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 0; background: none; text-align: left; }
+.menu-item:hover, .menu-item[aria-current="true"] { background: var(--surface-2); }
+.menu-item span:first-child { overflow-wrap: anywhere; font-weight: 600; }
+.menu-item .n { font: 500 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.menu form { display: flex; gap: 6px; padding: 8px 4px 4px; border-top: 1px solid var(--line); margin-top: 6px; }
+.menu input { flex: 1; min-width: 0; }
+
+/* Inputs */
+.input, .field input, .field textarea, .field select { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 15px; line-height: 1.5; }
+.input:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--cool); outline: none; }
+.field { display: grid; gap: 6px; }
+.field > label, .field > .label { font: 500 11px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field textarea { min-height: 150px; resize: vertical; }
+
+/* Chips */
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; align-items: center; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.chip .n { font: 500 11px var(--font-mono); font-variant-numeric: tabular-nums; opacity: .8; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip:hover:not([aria-pressed="true"]) { color: var(--fg); border-color: var(--muted); }
+.chip.add { border-style: dashed; }
+
+.banner { margin-top: 16px; padding: 12px 16px; border-radius: var(--r); border: 1px dashed var(--line); color: var(--muted); font-size: 14px; }
+.banner code { font-family: var(--font-mono); color: var(--fg); }
+
+/* Grid */
+.grid { margin-top: 20px; columns: 260px; column-gap: 14px; }
+.card { break-inside: avoid; margin: 0 0 14px; display: block; width: 100%; text-align: left; padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; position: relative; }
+.card:hover { border-color: var(--muted); }
+.card img, .card video { display: block; width: 100%; height: auto; background: var(--surface-2); }
+.card .broken { padding: 32px 12px; color: var(--muted); font-size: 13px; background: var(--surface-2); }
+.card .meta { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.tag { font: 500 10.5px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.tag.none { color: var(--muted); }
+.card .src { font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.card .note { color: var(--muted); font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.card .empty-note { color: var(--muted); font-size: 13px; font-style: italic; opacity: .75; }
+.card.pending { opacity: .7; pointer-events: none; }
+.card.pending .meta { font: 500 12px var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.card.failed { opacity: 1; border-color: var(--danger); }
+.card .play { position: absolute; top: 8px; right: 8px; font: 500 10px var(--font-mono); letter-spacing: .1em; padding: 3px 7px; border-radius: 4px; background: rgba(0,0,0,.65); color: #fff; }
+
+.empty { margin-top: 24px; border: 1.5px dashed var(--line); border-radius: 16px; padding: clamp(24px, 6vw, 56px); display: grid; gap: 16px; justify-items: start; max-width: 880px; }
+.empty h2 { margin: 0; font: 700 clamp(18px, 2.4vw, 24px)/1.25 var(--font-display); text-wrap: balance; }
+.empty p { margin: 0; color: var(--muted); max-width: 62ch; }
+.loading { margin-top: 24px; color: var(--muted); font: 500 13px var(--font-mono); }
+
+/* Drop overlay */
+.drop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--shade); padding: 24px; pointer-events: none; }
+.drop div { width: min(560px, 100%); border: 2px dashed var(--accent); border-radius: 20px; padding: 48px 24px; text-align: center; color: #fff; font: 700 20px/1.3 var(--font-display); }
+.drop small { display: block; margin-top: 8px; font: 400 13px var(--font-mono); opacity: .8; }
+
+/* Inspector & settings */
+.inspector { position: fixed; inset: 0; z-index: 30; background: var(--shade); display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 100%); }
+.stage { position: relative; display: grid; place-items: center; padding: 24px; min-width: 0; min-height: 0; }
+.stage img, .stage video { max-width: 100%; max-height: calc(100vh - 48px); object-fit: contain; border-radius: 6px; display: block; }
+.nav { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.4); color: #fff; display: grid; place-items: center; }
+.nav.prev { left: 12px; } .nav.next { right: 12px; }
+.nav svg { width: 20px; height: 20px; }
+.panel { background: var(--surface); border-left: 1px solid var(--line); padding: 20px 20px 24px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; min-height: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg .chip { min-height: 34px; }
+.save-state { font: 400 12px var(--font-mono); color: var(--muted); min-height: 18px; }
+.link-out { color: var(--cool); font-size: 13px; overflow-wrap: anywhere; }
+.panel-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--danger); font-size: 14px; }
+
+.modal { position: fixed; inset: 0; z-index: 35; background: var(--shade); display: grid; place-items: start center; padding: 6vh 16px 16px; overflow-y: auto; }
+.sheet { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 20px; }
+.sheet h2 { margin: 0; font: 700 18px/1.3 var(--font-display); }
+.sec-list { display: grid; gap: 6px; }
+.sec-row { display: flex; gap: 6px; align-items: center; }
+.sec-row .input { flex: 1; min-width: 0; padding: 8px 12px; }
+.sec-row .n { font: 500 12px var(--font-mono); color: var(--muted); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.sec-row .icon-btn { width: 40px; height: 40px; }
+.add-row { display: flex; gap: 6px; }
+.add-row .input { flex: 1; min-width: 0; }
+.muted { color: var(--muted); font-size: 13.5px; margin: 0; }
+
+@media (max-width: 760px) {
+  .inspector { grid-template-columns: 1fr; grid-template-rows: minmax(0, 45vh) minmax(0, 1fr); }
+  .stage { padding: 12px; }
+  .stage img, .stage video { max-height: calc(45vh - 24px); }
+  .panel { border-left: 0; border-top: 1px solid var(--line); }
+  .grid { columns: 2 150px; column-gap: 10px; }
+  .card { margin-bottom: 10px; }
+  .hint { display: none; }
+}
+/* Login */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px 0; }
+.login form { width: min(380px, 100%); display: grid; gap: 16px; }
+.login h1 { margin: 0; font: 700 clamp(24px, 4vw, 32px)/1.15 var(--font-display); letter-spacing: -.01em; }
+.login .err { color: var(--danger); font-size: 14px; min-height: 21px; margin: 0; }
+.menu .out { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.menu .out button { color: var(--muted); font-weight: 500; width: 100%; }
+.toast { position: fixed; left: 50%; translate: -50% 0; bottom: 20px; z-index: 50; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; max-width: calc(100vw - 32px); text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: border-color .15s; }
+  .toast { animation: rise .2s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+</style>
+</head>
+<body>
+<main class="login" id="login" hidden>
+  <form id="loginForm">
+    <span class="eyebrow">Референсы</span>
+    <h1>Войди в архив</h1>
+    <input type="email" id="loginUser" autocomplete="username" value="owner@refs.example.com" hidden>
+    <div class="field">
+      <label for="loginPass">Пароль</label>
+      <input id="loginPass" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary" type="submit" id="loginBtn">Войди</button>
+  </form>
+</main>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <span class="eyebrow">Референсы · <b id="total">0 находок</b></span>
+        <button class="switch" id="switchBtn" type="button" aria-haspopup="true" aria-expanded="false">
+          <h1 id="boardName">Доска</h1>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="menu" hidden>
+          <div id="menuList"></div>
+          <form id="newBoardForm">
+            <input class="input" id="newBoardName" type="text" placeholder="Название новой доски" autocomplete="off" aria-label="Название новой доски">
+            <button class="btn primary small" type="submit">Создай</button>
+          </form>
+          <div class="out"><button class="menu-item" id="logoutBtn" type="button">Выйди из архива</button></div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="hint">Перетащи файлы или вставь Ctrl+V</span>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настрой доску" title="Настрой доску">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        </button>
+        <button class="btn primary" id="addBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Добавь референс
+        </button>
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm" multiple hidden>
+      </div>
+    </div>
+    <nav class="chips" id="chips" aria-label="Разделы"></nav>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+  <div class="loading" id="loading">Загружаю доски…</div>
+  <section class="empty" id="empty" hidden>
+    <h2>На этой доске пока пусто</h2>
+    <p>Перетащи сюда скриншоты, кадры или короткие видео. Можно сделать скриншот и нажать Ctrl+V. Кликни по карточке, чтобы подписать, откуда она и что из неё взять. Разделы доски настраиваются кнопкой с ползунками.</p>
+    <button class="btn primary" type="button" id="emptyAdd">Выбери файлы</button>
+  </section>
+  <main class="grid" id="grid" aria-live="polite"></main>
+</div>
+
+<div class="drop" id="drop" hidden><div>Отпусти, чтобы добавить<small id="dropTo"></small></div></div>
+
+<div class="inspector" id="inspector" role="dialog" aria-modal="true" aria-labelledby="inspTitle" hidden>
+  <div class="stage" id="stage">
+    <button class="nav prev" id="prev" type="button" aria-label="Предыдущий"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div id="stageMedia"></div>
+    <button class="nav next" id="next" type="button" aria-label="Следующий"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <aside class="panel">
+    <div class="panel-head">
+      <span class="eyebrow" id="inspTitle">Находка</span>
+      <button class="icon-btn" id="close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="field" id="secField">
+      <span class="label" id="secLabel">Раздел</span>
+      <div class="seg" id="secSeg" role="radiogroup" aria-labelledby="secLabel"></div>
+    </div>
+    <div class="field">
+      <label for="fSource">Откуда</label>
+      <input id="fSource" type="text" placeholder="Игра, сайт, фильм, автор" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="fNote">Что взять</label>
+      <textarea id="fNote" placeholder="Например: тонкая рамка сканера, метаданные моноширинным шрифтом справа от объекта"></textarea>
+    </div>
+    <div class="field">
+      <label for="fLink">Ссылка на источник</label>
+      <input id="fLink" type="url" placeholder="https://" autocomplete="off">
+      <a class="link-out" id="linkOut" target="_blank" rel="noopener" hidden></a>
+    </div>
+    <div class="field">
+      <label for="fBoard">Доска</label>
+      <select id="fBoard"></select>
+    </div>
+    <div class="save-state" id="saveState" aria-live="polite"></div>
+    <div class="panel-foot" id="foot"></div>
+  </aside>
+</div>
+
+<div class="modal" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="sheet">
+    <div class="panel-head">
+      <h2 id="setTitle">Настройки доски</h2>
+      <button class="icon-btn" id="setClose" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="field">
+      <label for="sName">Название</label>
+      <input id="sName" type="text" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="label">Разделы</span>
+      <div class="sec-list" id="secList"></div>
+      <form class="add-row" id="addSecForm">
+        <input class="input" id="newSec" type="text" placeholder="Новый раздел" autocomplete="off" aria-label="Название нового раздела">
+        <button class="btn small" type="submit">Добавь</button>
+      </form>
+      <p class="muted">Если удалить раздел, его находки останутся на доске в группе «Без раздела».</p>
+    </div>
+    <div class="panel-foot" id="setFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const SUPABASE_URL = "https://lurlwgibtyhaorydlyfz.supabase.co";
+  // Публичный ключ: данные закрыты правилами RLS, доступ есть только у владельца после входа.
+  const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1cmx3Z2lidHloYW9yeWRseWZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTAyNTIsImV4cCI6MjExMTQyNjI1Mn0.O8Rtjm7P2fZVs_ai4kRcsGEtZHgIcSNMdgteD50qwKU";
+  const BUCKET = "refs", MAX_UPLOAD = 50 * 1024 * 1024, THUMB_W = 720;
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif", "video/mp4": "mp4", "video/webm": "webm" };
+  const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "video/mp4", "video/webm"];
+  const ALL = "*", NONE = "-";
+
+  let boards = [], refs = [];
+  let boardId = null, filter = ALL, openId = null, pending = [], loaded = false;
+
+  /* ---------- utils ---------- */
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c); };
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  const isHttps = s => /^https?:\/\/\S+$/i.test(s || "");
+  let toastT;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); }
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- data: Supabase ---------- */
+  const newId = () => Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(3))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const REF_COLS = "id,board,file,thumb,kind,section,source,note,link,name,w,h,created_at";
+  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  const db = {
+    boards: () => sb.from("boards").select("id,name,sections").order("created_at").then(ok),
+    refs: () => sb.from("refs").select(REF_COLS).order("created_at", { ascending: false }).then(ok),
+    addBoard: row => sb.from("boards").insert(row).select("id,name,sections").single().then(ok),
+    patchBoard: (id, patch) => sb.from("boards").update(patch).eq("id", id).select("id,name,sections").single().then(ok),
+    delBoard: id => sb.from("boards").delete().eq("id", id).then(ok),
+    addRef: row => sb.from("refs").insert(row).select(REF_COLS).single().then(ok),
+    patchRef: (id, patch) => sb.from("refs").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).select(REF_COLS).single().then(ok),
+    delRef: id => sb.from("refs").delete().eq("id", id).then(ok),
+    clearSection: (board, section) => sb.from("refs").update({ section: "" }).eq("board", board).eq("section", section).then(ok),
+    upload: (path, blob, type) => sb.storage.from(BUCKET).upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false }).then(ok),
+    removeFiles: async paths => { for (let i = 0; i < paths.length; i += 100) ok(await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100))); },
+  };
+  const filesOf = list => list.flatMap(r => [r.file, r.thumb]).filter(Boolean);
+
+  // Файлы приватные: показываем по подписанным ссылкам на 7 дней. Ссылки кешируются,
+  // чтобы браузер не скачивал картинки заново при каждом открытии.
+  const URL_TTL = 7 * 24 * 3600, URL_KEY = "refs.urls";
+  let urls = {};
+  try { urls = JSON.parse(localStorage.getItem(URL_KEY) || "{}"); } catch (e) { urls = {}; }
+  const fresh = p => urls[p] && urls[p][1] - Date.now() > 24 * 3600 * 1000;
+  async function ensureUrls(paths) {
+    const need = [...new Set(paths.filter(p => p && !fresh(p)))];
+    for (let i = 0; i < need.length; i += 200) {
+      const out = ok(await sb.storage.from(BUCKET).createSignedUrls(need.slice(i, i + 200), URL_TTL));
+      const exp = Date.now() + URL_TTL * 1000;
+      out.forEach(o => { if (o.signedUrl) urls[o.path] = [o.signedUrl, exp]; });
+    }
+    if (need.length) {
+      const live = new Set(filesOf(refs));
+      Object.keys(urls).forEach(k => { if (!live.has(k) && !paths.includes(k)) delete urls[k]; });
+      try { localStorage.setItem(URL_KEY, JSON.stringify(urls)); } catch (e) {}
+    }
+  }
+  const urlOf = p => urls[p] ? urls[p][0] : "";
+
+  const board = () => boards.find(b => b.id === boardId);
+  const secLabel = (b, id) => (b && b.sections.find(s => s.id === id) || {}).label;
+  const boardRefs = () => refs.filter(r => r.board === boardId);
+  const visible = () => boardRefs().filter(r => filter === ALL || (filter === NONE ? !secLabel(board(), r.section) : r.section === filter));
+
+  /* ---------- render ---------- */
+  function renderHeader() {
+    const b = board();
+    $("boardName").textContent = b ? b.name : "Нет досок";
+    document.title = b ? b.name + " · Референсы" : "Референсы";
+    const n = boardRefs().length;
+    $("total").textContent = n + " " + plural(n, "находка", "находки", "находок");
+    $("addBtn").disabled = $("settingsBtn").disabled = !b;
+  }
+
+  function renderMenu() {
+    const list = $("menuList"); list.textContent = "";
+    boards.forEach(b => {
+      const it = el("button", "menu-item"); it.type = "button";
+      it.setAttribute("aria-current", String(b.id === boardId));
+      const n = refs.filter(r => r.board === b.id).length;
+      it.append(el("span", null, b.name), el("span", "n", String(n)));
+      it.onclick = () => { setBoard(b.id); toggleMenu(false); };
+      list.append(it);
+    });
+  }
+
+  function renderChips() {
+    const nav = $("chips"); nav.textContent = "";
+    const b = board(); if (!b) return;
+    const all = boardRefs();
+    const counts = {}; let none = 0;
+    all.forEach(r => { if (secLabel(b, r.section)) counts[r.section] = (counts[r.section] || 0) + 1; else none++; });
+    const mk = (id, label, n) => {
+      const c = el("button", "chip"); c.type = "button"; c.setAttribute("aria-pressed", String(filter === id));
+      c.append(el("span", null, label), el("span", "n", String(n)));
+      c.onclick = () => { filter = id; store.set("refs.filter." + boardId, id); render(); };
+      nav.append(c);
+    };
+    mk(ALL, "Все", all.length);
+    b.sections.forEach(s => mk(s.id, s.label, counts[s.id] || 0));
+    if (b.sections.length && none) mk(NONE, "Без раздела", none);
+    const add = el("button", "chip add", "+ Раздел"); add.type = "button"; add.onclick = () => openSettings(true);
+    nav.append(add);
+  }
+
+  function mediaFor(r, inGrid) {
+    const src = urlOf(inGrid && r.thumb ? r.thumb : r.file);
+    if (r.kind === "video") {
+      const v = document.createElement("video");
+      v.src = src; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "metadata";
+      if (inGrid) v.autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      else { v.controls = true; v.autoplay = true; }
+      v.setAttribute("aria-label", r.source || "Видео-референс");
+      return v;
+    }
+    const img = new Image();
+    img.src = src; img.loading = inGrid ? "lazy" : "eager"; img.decoding = "async";
+    img.alt = [r.source, r.note].filter(Boolean).join(". ") || "Референс";
+    if (r.w && r.h) { img.width = r.w; img.height = r.h; }
+    img.onerror = () => img.replaceWith(el("div", "broken", "Файл не найден"));
+    return img;
+  }
+
+  function renderGrid() {
+    const grid = $("grid"); grid.textContent = "";
+    const b = board();
+    pending.filter(p => p.board === boardId).forEach(p => {
+      const c = el("div", "card pending" + (p.failed ? " failed" : ""));
+      if (p.preview) { const i = new Image(); i.src = p.preview; i.alt = ""; c.append(i); }
+      c.append(el("div", "meta", p.failed ? "Не загрузилось: " + p.failed : "Загружаю " + p.name + "…"));
+      grid.append(c);
+    });
+    visible().forEach(r => {
+      const c = el("button", "card"); c.type = "button";
+      c.append(mediaFor(r, true));
+      if (r.kind === "video") c.append(el("span", "play", "ВИДЕО"));
+      const m = el("div", "meta");
+      const lbl = secLabel(b, r.section);
+      if (lbl || b.sections.length) m.append(el("span", "tag" + (lbl ? "" : " none"), lbl || "Без раздела"));
+      if (r.source) m.append(el("span", "src", r.source));
+      if (r.note) m.append(el("span", "note", r.note));
+      if (!r.source && !r.note) m.append(el("span", "empty-note", "Без описания. Открой и подпиши"));
+      c.append(m);
+      c.onclick = () => openInspector(r.id);
+      grid.append(c);
+    });
+    if (loaded && boardRefs().length && !visible().length && !pending.some(p => p.board === boardId)) {
+      grid.append(el("p", "banner", "В этом разделе пока пусто. Добавь файлы, пока он выбран, и они попадут сюда."));
+    }
+  }
+
+  function render() {
+    renderHeader(); renderMenu(); renderChips(); renderGrid();
+    $("loading").hidden = loaded;
+    $("empty").hidden = !loaded || !board() || boardRefs().length > 0 || pending.some(p => p.board === boardId);
+  }
+
+  function setBoard(id) {
+    if (!boards.some(b => b.id === id)) id = boards[0] ? boards[0].id : null;
+    boardId = id;
+    if (id) { store.set("refs.board", id); if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id); }
+    const f = id && store.get("refs.filter." + id);
+    filter = f && (f === ALL || f === NONE || board().sections.some(s => s.id === f)) ? f : ALL;
+    render();
+  }
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== boardId) setBoard(h); });
+
+  /* ---------- board menu ---------- */
+  function toggleMenu(open) {
+    const m = $("menu"); open = open ?? m.hidden;
+    m.hidden = !open; $("switchBtn").setAttribute("aria-expanded", String(open));
+    if (open) setTimeout(() => $("newBoardName").focus(), 0);
+  }
+  $("switchBtn").onclick = e => { e.stopPropagation(); toggleMenu(); };
+  document.addEventListener("click", e => { if (!$("menu").hidden && !$("menu").contains(e.target)) toggleMenu(false); });
+  $("newBoardForm").onsubmit = async e => {
+    e.preventDefault();
+    const name = $("newBoardName").value.trim(); if (!name) { $("newBoardName").focus(); return; }
+    try {
+      const b = await db.addBoard({ id: newId(), name: name.slice(0, 80), sections: [] });
+      boards.push(b); $("newBoardName").value = ""; toggleMenu(false); setBoard(b.id);
+      toast("Доска «" + b.name + "» создана");
+    } catch (err) { toast("Не удалось создать доску. Проверь интернет."); }
+  };
+
+  /* ---------- settings ---------- */
+  let nameTimer;
+  function openSettings(focusNew) {
+    const b = board(); if (!b) return;
+    $("sName").value = b.name;
+    renderSecList(); resetBoardDelete();
+    $("settings").hidden = false;
+    (focusNew ? $("newSec") : $("sName")).focus();
+  }
+  function closeSettings() { flushName(); $("settings").hidden = true; render(); }
+  function renderSecList() {
+    const b = board(), list = $("secList"); list.textContent = "";
+    if (!b.sections.length) { list.append(el("p", "muted", "Разделов пока нет. Все находки лежат одной лентой.")); return; }
+    b.sections.forEach(s => {
+      const row = el("div", "sec-row");
+      const inp = el("input", "input"); inp.type = "text"; inp.value = s.label; inp.setAttribute("aria-label", "Название раздела");
+      inp.onchange = () => { const v = inp.value.trim(); if (!v) { inp.value = s.label; return; } s.label = v; saveSections(); };
+      const n = refs.filter(r => r.board === b.id && r.section === s.id).length;
+      const del = el("button", "icon-btn"); del.type = "button"; del.setAttribute("aria-label", "Удали раздел «" + s.label + "»");
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      del.onclick = () => {
+        b.sections = b.sections.filter(x => x.id !== s.id);
+        refs.forEach(r => { if (r.board === b.id && r.section === s.id) r.section = ""; });
+        if (filter === s.id) filter = ALL;
+        saveSections(); renderSecList();
+        db.clearSection(b.id, s.id).catch(() => toast("Находки раздела не перенеслись в «Без раздела»"));
+      };
+      row.append(inp, el("span", "n", String(n)), del);
+      list.append(row);
+    });
+  }
+  async function saveSections() {
+    const b = board();
+    try { const out = await db.patchBoard(b.id, { sections: b.sections }); b.sections = out.sections; }
+    catch (e) { toast("Разделы не сохранились. Проверь интернет."); }
+    render();
+  }
+  $("addSecForm").onsubmit = e => {
+    e.preventDefault();
+    const v = $("newSec").value.trim(); if (!v) return;
+    board().sections.push({ id: rid(), label: v.slice(0, 60) });
+    $("newSec").value = ""; renderSecList(); saveSections(); $("newSec").focus();
+  };
+  function flushName() {
+    clearTimeout(nameTimer);
+    const b = board(); if (!b) return;
+    const v = $("sName").value.trim();
+    if (!v || v === b.name) return;
+    b.name = v; renderHeader(); renderMenu();
+    db.patchBoard(b.id, { name: v.slice(0, 80) }).catch(() => toast("Название не сохранилось"));
+  }
+  $("sName").addEventListener("input", () => { clearTimeout(nameTimer); nameTimer = setTimeout(flushName, 600); });
+  $("sName").addEventListener("blur", flushName);
+  function resetBoardDelete() {
+    const f = $("setFoot"); f.textContent = "";
+    const d = el("button", "btn danger", "Удали доску"); d.type = "button"; d.onclick = askBoardDelete;
+    const done = el("button", "btn primary", "Готово"); done.type = "button"; done.onclick = closeSettings; done.style.marginLeft = "auto";
+    f.append(d, done);
+  }
+  function askBoardDelete() {
+    const b = board(), n = boardRefs().length, f = $("setFoot"); f.textContent = "";
+    const box = el("div", "confirm");
+    box.append(el("span", null, n ? "Удалить доску и " + n + " " + plural(n, "находку", "находки", "находок") + " насовсем?" : "Удалить пустую доску?"));
+    const yes = el("button", "btn primary", "Да, удали"); yes.type = "button";
+    const no = el("button", "btn ghost", "Оставь"); no.type = "button"; no.onclick = resetBoardDelete;
+    yes.onclick = async () => {
+      yes.disabled = true;
+      try {
+        const gone = refs.filter(r => r.board === b.id);
+        await db.delBoard(b.id);
+        db.removeFiles(filesOf(gone)).catch(() => {});
+        boards = boards.filter(x => x.id !== b.id); refs = refs.filter(r => r.board !== b.id);
+        $("settings").hidden = true; toast("Доска удалена"); setBoard(boards[0] && boards[0].id);
+      } catch (e) { toast("Не удалось удалить доску"); resetBoardDelete(); }
+    };
+    box.append(yes, no); f.append(box); no.focus();
+  }
+  $("settingsBtn").onclick = () => openSettings(false);
+  $("setClose").onclick = closeSettings;
+  $("settings").addEventListener("click", e => { if (e.target === $("settings")) closeSettings(); });
+
+  /* ---------- uploads ---------- */
+  // Размеры картинки и лёгкая превью-копия для сетки (GIF не трогаем, чтобы не потерять анимацию).
+  async function prepare(file) {
+    if (!file.type.startsWith("image/")) return {};
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch (e) { return {}; }
+    const out = { w: bmp.width, h: bmp.height };
+    try {
+      if (file.type !== "image/gif" && (bmp.width > THUMB_W || file.size > 400 * 1024)) {
+        const scale = Math.min(1, THUMB_W / bmp.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        const blob = await new Promise(res => c.toBlob(res, "image/webp", 0.82));
+        if (blob && blob.type === "image/webp" && blob.size < file.size) out.thumb = blob;
+      }
+    } catch (e) {}
+    bmp.close && bmp.close();
+    return out;
+  }
+  async function addFiles(list) {
+    const b = board(); if (!b) { toast("Сначала создай доску"); return; }
+    const files = [...list].filter(f => ACCEPT.includes(f.type) && f.size <= MAX_UPLOAD);
+    const skipped = list.length - files.length;
+    if (skipped) toast(skipped + " " + plural(skipped, "файл пропущен", "файла пропущено", "файлов пропущено") + ": подходят PNG, JPG, WebP, GIF, AVIF, MP4 и WebM до 50 МБ");
+    if (!files.length) return;
+    const section = filter !== ALL && filter !== NONE ? filter : "";
+    const jobs = files.map((f, i) => ({ board: b.id, name: f.name || "вставка", preview: f.type.startsWith("image/") ? URL.createObjectURL(f) : null, file: f }));
+    pending.push(...jobs); render();
+    let last = null;
+    for (const job of jobs) {
+      const id = newId(), file = id + "." + EXT[job.file.type], uploaded = [];
+      try {
+        const d = await prepare(job.file);
+        await db.upload(file, job.file, job.file.type); uploaded.push(file);
+        let thumb = null;
+        if (d.thumb) { try { await db.upload(id + ".t.webp", d.thumb, "image/webp"); thumb = id + ".t.webp"; uploaded.push(thumb); } catch (e) {} }
+        const entry = await db.addRef({
+          id, board: job.board, file, thumb, kind: job.file.type.startsWith("video/") ? "video" : "image",
+          section, name: job.name.slice(0, 200), w: d.w || null, h: d.h || null,
+        });
+        await ensureUrls(filesOf([entry])).catch(() => {});
+        refs.unshift(entry); last = entry.id;
+        pending = pending.filter(x => x !== job);
+        if (job.preview) URL.revokeObjectURL(job.preview);
+      } catch (e) {
+        if (uploaded.length) db.removeFiles(uploaded).catch(() => {});
+        const msg = String(e && (e.message || e.error) || "");
+        job.failed = /size|large/i.test(msg) ? "файл больше 50 МБ" : /fetch|network/i.test(msg) ? "нет интернета" : "ошибка хранилища";
+        console.error(e);
+        setTimeout(() => { pending = pending.filter(x => x !== job); if (job.preview) URL.revokeObjectURL(job.preview); render(); }, 6000);
+      }
+      render();
+    }
+    if (jobs.length === 1 && last && boardId === jobs[0].board) openInspector(last);
+  }
+  $("addBtn").onclick = $("emptyAdd").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+
+  let dragDepth = 0;
+  const hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
+  window.addEventListener("dragenter", e => {
+    if (!hasFiles(e) || !board()) return; e.preventDefault(); dragDepth++;
+    const lbl = filter !== ALL && filter !== NONE ? secLabel(board(), filter) : null;
+    $("dropTo").textContent = "на доску «" + board().name + "»" + (lbl ? ", раздел «" + lbl + "»" : "");
+    $("drop").hidden = false;
+  });
+  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("drop").hidden = true; });
+  window.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $("drop").hidden = true; addFiles(e.dataTransfer.files); });
+  window.addEventListener("paste", e => {
+    const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    const files = [...(e.clipboardData && e.clipboardData.files || [])]; if (files.length) { e.preventDefault(); addFiles(files); }
+  });
+
+  /* ---------- inspector ---------- */
+  let saveTimer = null, dirty = {}, saveChain = Promise.resolve();
+  const current = () => refs.find(r => r.id === openId);
+
+  function buildSeg(r) {
+    const b = boards.find(x => x.id === r.board), seg = $("secSeg"); seg.textContent = "";
+    $("secField").hidden = !b.sections.length;
+    const opts = [...b.sections, { id: "", label: "Без раздела" }];
+    const curr = secLabel(b, r.section) ? r.section : "";
+    opts.forEach(s => {
+      const c = el("button", "chip", s.label); c.type = "button"; c.setAttribute("role", "radio");
+      const on = s.id === curr; c.setAttribute("aria-checked", String(on)); c.setAttribute("aria-pressed", String(on));
+      c.onclick = () => { [...seg.children].forEach(x => { x.setAttribute("aria-checked", "false"); x.setAttribute("aria-pressed", "false"); }); c.setAttribute("aria-checked", "true"); c.setAttribute("aria-pressed", "true"); queueSave({ section: s.id }, true); };
+      seg.append(c);
+    });
+  }
+  function buildBoardSelect(r) {
+    const s = $("fBoard"); s.textContent = "";
+    boards.forEach(b => { const o = el("option", null, b.name); o.value = b.id; o.selected = b.id === r.board; s.append(o); });
+  }
+  function fillLink(v) { const a = $("linkOut"); if (isHttps(v)) { a.href = v; a.textContent = "Открыть источник ↗"; a.hidden = false; } else a.hidden = true; }
+
+  function openInspector(id) {
+    const r = refs.find(x => x.id === id); if (!r) return;
+    flushSave(); openId = id;
+    const sm = $("stageMedia"); sm.textContent = ""; sm.append(mediaFor(r, false));
+    buildSeg(r); buildBoardSelect(r);
+    $("fSource").value = r.source || ""; $("fNote").value = r.note || ""; $("fLink").value = r.link || "";
+    fillLink(r.link); $("saveState").textContent = ""; resetDelete(); updateNav();
+    $("inspector").hidden = false; document.body.style.overflow = "hidden";
+    $("fSource").focus({ preventScroll: true });
+  }
+  function updateNav() {
+    const v = visible(), i = v.findIndex(r => r.id === openId);
+    $("inspTitle").textContent = i >= 0 ? "Находка " + (i + 1) + " из " + v.length : "Находка";
+    $("prev").hidden = i <= 0; $("next").hidden = i < 0 || i >= v.length - 1;
+  }
+  function step(d) { const v = visible(), i = v.findIndex(r => r.id === openId), n = v[i + d]; if (n) openInspector(n.id); }
+  function closeInspector() { flushSave(); openId = null; $("inspector").hidden = true; $("stageMedia").textContent = ""; document.body.style.overflow = ""; render(); }
+
+  function queueSave(patch, now) {
+    if (!openId) return;
+    Object.assign(dirty, patch);
+    $("saveState").textContent = "Сохраняю…";
+    clearTimeout(saveTimer);
+    if (now) flushSave(); else saveTimer = setTimeout(flushSave, 500);
+  }
+  function flushSave() {
+    clearTimeout(saveTimer);
+    if (!openId || !Object.keys(dirty).length) return;
+    const id = openId, patch = dirty; dirty = {};
+    const local = refs.find(r => r.id === id); if (local) Object.assign(local, patch);
+    saveChain = saveChain.then(() => db.patchRef(id, patch)).then(
+      out => { const l = refs.find(r => r.id === id); if (l) Object.assign(l, out); if (openId === id) { $("saveState").textContent = "Сохранено"; updateNav(); } renderChips(); renderGrid(); },
+      () => { if (openId === id) $("saveState").textContent = "Не сохранилось. Проверь интернет и измени поле ещё раз."; }
+    );
+    renderChips(); renderGrid();
+  }
+  $("fSource").addEventListener("input", e => queueSave({ source: e.target.value.trim() }));
+  $("fNote").addEventListener("input", e => queueSave({ note: e.target.value.trim() }));
+  $("fLink").addEventListener("input", e => { const v = e.target.value.trim(); fillLink(v); queueSave({ link: v }); });
+  ["fSource", "fNote", "fLink"].forEach(id => $(id).addEventListener("blur", flushSave));
+  $("fBoard").addEventListener("change", e => {
+    const r = current(); if (!r) return;
+    const target = boards.find(b => b.id === e.target.value);
+    queueSave({ board: target.id, section: "" }, true);
+    toast("Перенесено на доску «" + target.name + "»");
+    closeInspector();
+  });
+
+  function resetDelete() {
+    const f = $("foot"); f.textContent = "";
+    const d = el("button", "btn danger", "Удали находку"); d.type = "button"; d.onclick = askDelete; f.append(d);
+  }
+  function askDelete() {
+    const f = $("foot"); f.textContent = "";
+    const box = el("div", "confirm"); box.append(el("span", null, "Удалить находку насовсем?"));
+    const yes = el("button", "btn primary", "Да, удали"); yes.type = "button";
+    const no = el("button", "btn ghost", "Оставь"); no.type = "button"; no.onclick = resetDelete;
+    yes.onclick = async () => {
+      const r = current(); if (!r) return; yes.disabled = true;
+      const v = visible(), i = v.findIndex(x => x.id === r.id), nxt = v[i + 1] || v[i - 1];
+      try {
+        await db.delRef(r.id);
+        db.removeFiles(filesOf([r])).catch(() => {});
+        dirty = {}; refs = refs.filter(x => x.id !== r.id); toast("Находка удалена");
+        if (nxt) openInspector(nxt.id); else closeInspector();
+        render();
+      } catch (e) { toast("Не удалось удалить"); resetDelete(); }
+    };
+    box.append(yes, no); f.append(box); no.focus();
+  }
+
+  $("close").onclick = closeInspector;
+  $("prev").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  $("stage").addEventListener("click", e => { if (e.target === $("stage")) closeInspector(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (!$("settings").hidden) { closeSettings(); return; }
+      if (!$("inspector").hidden) { closeInspector(); return; }
+      if (!$("menu").hidden) { toggleMenu(false); return; }
+    }
+    if ($("inspector").hidden) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName || "");
+    if (!typing && e.key === "ArrowLeft") step(-1);
+    if (!typing && e.key === "ArrowRight") step(1);
+  });
+
+  /* ---------- boot ---------- */
+  async function boot() {
+    $("login").hidden = true; $("app").hidden = false;
+    loaded = false; $("banner").hidden = true; render();
+    try {
+      [boards, refs] = await Promise.all([db.boards(), db.refs()]);
+      await ensureUrls(filesOf(refs));
+      loaded = true;
+      setBoard(location.hash.slice(1) || store.get("refs.board"));
+    } catch (e) {
+      console.error(e);
+      loaded = true;
+      $("banner").hidden = false;
+      $("banner").textContent = "Не получилось загрузить доски. Проверь интернет и обнови страницу.";
+      render();
+    }
+  }
+  function showLogin() {
+    $("app").hidden = true; $("login").hidden = false;
+    $("loginPass").value = ""; $("loginBtn").disabled = false;
+    $("loginPass").focus();
+  }
+  $("loginForm").onsubmit = async e => {
+    e.preventDefault();
+    $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("loginUser").value, password: $("loginPass").value });
+    $("loginBtn").disabled = false;
+    if (error) { $("loginErr").textContent = /invalid/i.test(error.message) ? "Пароль не подошёл. Попробуй ещё раз." : "Не получилось войти. Проверь интернет."; $("loginPass").select(); return; }
+    boot();
+  };
+  $("logoutBtn").onclick = async () => { toggleMenu(false); await sb.auth.signOut(); boards = []; refs = []; showLogin(); };
+
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && $("login").hidden) showLogin(); });
+  sb.auth.getSession().then(({ data }) => data.session ? boot() : showLogin());
+})();
+</script>
+</body>
+</html>
